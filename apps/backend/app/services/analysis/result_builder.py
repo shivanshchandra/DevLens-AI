@@ -29,6 +29,7 @@ def build_result_payload(
     pr_summary: dict | None = None,
     ml: dict | None = None,
     ai: dict | None = None,
+    repo_context: dict | None = None,
     generated_at: str | None = None,
 ) -> dict[str, Any]:
     """
@@ -138,5 +139,8 @@ def build_result_payload(
 
     if ai is not None:
         result["ai"] = ai
+
+    if repo_context is not None:
+        result["repo_context"] = repo_context
 
     return result

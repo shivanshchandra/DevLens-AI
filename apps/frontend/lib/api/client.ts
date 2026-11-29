@@ -41,6 +41,8 @@ export type Finding = {
   ruleId?: string
   message?: string
   filePath?: string
+  line?: number
+  snippet?: string
   severity: FindingSeverity
 }
 
@@ -319,8 +321,14 @@ export type ScanResultsResponse = {
   result_json: ScanResults
 }
 
+export type ChatHistoryTurn = {
+  role: "user" | "assistant"
+  content: string
+}
+
 export type ScanChatRequest = {
   question: string
+  history?: ChatHistoryTurn[]
 }
 
 export type ScanChatCitation = {

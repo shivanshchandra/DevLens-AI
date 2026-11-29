@@ -20,6 +20,7 @@ from app.services.analysis.file_feature_extractor import (
     summarize_file_features,
 )
 from app.services.analysis.architecture_detector import detect_architecture_signals
+from app.services.analysis.repo_context import build_repo_context
 from app.services.analysis.result_builder import build_result_payload
 
 
@@ -145,6 +146,7 @@ def analyze_directory(
         findings=findings,
         complexity_hotspots=complexity_hotspots,
     )
+    repo_context = build_repo_context(root, exclude_dirs=exclude_dirs)
 
     risk_counts = _risk_severity_counts(risk_findings)
 
@@ -186,5 +188,6 @@ def analyze_directory(
         file_features=file_features,
         file_feature_summary=file_feature_summary,
         architecture=architecture,
+        repo_context=repo_context,
         meta=meta,
     )

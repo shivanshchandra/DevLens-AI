@@ -3,6 +3,8 @@ import re
 from pathlib import Path
 from typing import List
 
+from app.services.analysis.repo_context import extract_snippet, redact_secret_snippet
+
 # Simple secret rules (pattern-based)
 SECRET_RULES = [
     ("Private Key Block", "PRIVATE_KEY", re.compile(r"-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----")),
@@ -76,7 +78,10 @@ def scan_for_secrets(root: str | Path, max_files: int = 20_000, max_bytes: int =
         max_files -= 1
 
         for title, rule_id, rx in SECRET_RULES:
-            if rx.search(content):
+            match = rx.search(content)
+            if match:
+                line_no = content[: match.start()].count("\n") + 1
+                snippet = redact_secret_snippet(extract_snippet(p, line_no, context_lines=2))
                 severity = "critical" if rule_id in ("PRIVATE_KEY", "AWS_ACCESS_KEY_ID") else "high"
                 findings.append({
                     "id": f"S-{fid}",
@@ -84,7 +89,9 @@ def scan_for_secrets(root: str | Path, max_files: int = 20_000, max_bytes: int =
                     "severity": severity,
                     "title": f"Potential secret detected: {title}",
                     "filePath": rel,
-                    "message": "Pattern match suggests a secret may be hardcoded. Move it to env vars / secret manager.",
+                    "line": line_no,
+                    "snippet": snippet,
+                    "message": "Hardcoded secret or credential pattern found. Move this value into environment variables or a secret manager.",
                     "ruleId": rule_id,
                 })
                 fid += 1

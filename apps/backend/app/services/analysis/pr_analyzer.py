@@ -19,6 +19,7 @@ from app.services.analysis.file_feature_extractor import (
     build_file_features,
     summarize_file_features,
 )
+from app.services.analysis.repo_context import build_repo_context
 from app.services.analysis.result_builder import build_result_payload
 
 
@@ -199,6 +200,7 @@ def analyze_pull_request(root_dir: str | Path, pr_context: dict) -> dict:
         complexity_hotspots=complexity_hotspots,
         file_locs=file_locs,
     )
+    repo_context = build_repo_context(root)
 
     metrics = {
         "files": files_scanned,
@@ -248,6 +250,7 @@ def analyze_pull_request(root_dir: str | Path, pr_context: dict) -> dict:
         file_features=file_features,
         file_feature_summary=file_feature_summary,
         pr_summary=pr_summary,
+        repo_context=repo_context,
         meta=meta,
     )
 

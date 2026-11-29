@@ -173,10 +173,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               <div className="mb-1 flex items-center gap-2 text-sm font-medium text-white">
                 <Sparkles className="h-4 w-4" />
-                Local workspace
+                How to use
               </div>
               <p className="text-xs leading-5 text-zinc-400">
-                Analyze repos, compare scans, and review team-wide engineering risk.
+                Scan any GitHub repo or ZIP, read the plain-English fixes, or compare two scans side-by-side.
               </p>
             </div>
           </div>

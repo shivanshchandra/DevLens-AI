@@ -4,6 +4,8 @@ import re
 from pathlib import Path
 from typing import Iterable
 
+from app.services.analysis.repo_context import extract_snippet, redact_secret_snippet
+
 
 RISK_RULES = [
     {
@@ -201,24 +203,36 @@ def scan_risk_patterns(
         rel_path = str(file_path.relative_to(root)).replace("\\", "/")
 
         for rule in RISK_RULES:
-            match = rule["pattern"].search(content)
-            if not match:
-                continue
+            for match in rule["pattern"].finditer(content):
+                line_no = content[: match.start()].count("\n") + 1
+                line_start = content.rfind("\n", 0, match.start()) + 1
+                line_end = content.find("\n", match.start())
+                line_text = content[line_start : (len(content) if line_end == -1 else line_end)]
+                stripped = line_text.lstrip()
 
-            line_no = content[: match.start()].count("\n") + 1
+                # Skip pure comment lines and descriptive message strings for eval/exec/hash rules
+                if rule["ruleId"] in {"UNSAFE_EVAL", "UNSAFE_EXEC", "WEAK_HASH_MD5", "WEAK_HASH_SHA1"}:
+                    if stripped.startswith(("#", "//", "*", "/*", '"', "'")):
+                        continue
 
-            findings.append(
-                {
-                    "id": f"R-{fid}",
-                    "type": "risk",
-                    "severity": rule["severity"],
-                    "title": rule["title"],
-                    "filePath": rel_path,
-                    "message": rule["message"],
-                    "ruleId": rule["ruleId"],
-                    "line": line_no,
-                }
-            )
-            fid += 1
+                snippet = extract_snippet(file_path, line_no, context_lines=2)
+                if rule["ruleId"] in {"HARDCODED_PASSWORD", "HARDCODED_TOKEN", "PRIVATE_KEY_BLOCK"}:
+                    snippet = redact_secret_snippet(snippet)
+
+                findings.append(
+                    {
+                        "id": f"R-{fid}",
+                        "type": "risk",
+                        "severity": rule["severity"],
+                        "title": rule["title"],
+                        "filePath": rel_path,
+                        "message": rule["message"],
+                        "ruleId": rule["ruleId"],
+                        "line": line_no,
+                        "snippet": snippet,
+                    }
+                )
+                fid += 1
+                break
 
     return findings

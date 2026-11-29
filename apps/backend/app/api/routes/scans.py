@@ -159,7 +159,8 @@ def chat_with_scan_endpoint(
 
     result_json = get_scan_result(db, scan_id) or {}
     retrieval = retrieve_chat_context(result_json, payload.question)
-    answer = generate_chat_answer(result_json, retrieval)
+    history = [turn.model_dump() for turn in (payload.history or [])]
+    answer = generate_chat_answer(result_json, retrieval, history=history)
 
     return {
         "answer": answer,

@@ -16,14 +16,12 @@ import { InfoPairGrid } from "@/components/dashboard/info-pair-grid"
 import { InsightListCard } from "@/components/dashboard/insight-list-card"
 import { LanguageChart } from "@/components/dashboard/language-chart"
 import { MetricsGrid } from "@/components/dashboard/metrics-grid"
-import { RecommendedActionsCard } from "@/components/dashboard/recommended-actions-card"
 import { ScanSummaryBar } from "@/components/dashboard/scan-summary-bar"
 import { SectionHeader } from "@/components/dashboard/section-header"
 import { SeverityChart } from "@/components/dashboard/severity-chart"
 import { StatHighlightCard } from "@/components/dashboard/stat-highlight-card"
 import { StatusPill } from "@/components/dashboard/status-pill"
 import { TabSectionShell } from "@/components/dashboard/tab-section-shell"
-import { TopRisksCard } from "@/components/dashboard/top-risks-card"
 import { ArchitectureGraphVisualizer } from "@/components/dashboard/architecture-graph"
 import type {
   Finding,
@@ -43,6 +41,8 @@ type FindingsTableItem = {
   title: string
   severity: FindingSeverity
   filePath: string
+  line?: number
+  snippet?: string
   ruleId?: string
   message: string
 }
@@ -190,6 +190,8 @@ function normalizeFindingsForTable(findings: Finding[]): FindingsTableItem[] {
     title: finding.title,
     severity: finding.severity,
     filePath: finding.filePath ?? "—",
+    line: finding.line,
+    snippet: finding.snippet,
     ruleId: finding.ruleId,
     message: finding.message ?? "",
   }))
@@ -1128,7 +1130,7 @@ export function ReportView({
     <div className="mx-auto max-w-6xl space-y-6">
       <DashboardHeader
         title={isPublic ? "Public Scan Report" : "Scan Report"}
-        description="Review code health, findings, architecture pressure, ML signals, and grounded AI recommendations in one place."
+        description="Code health score, key findings, architecture insights, and AI fixes for this repository."
         scanId={scanId}
         isPublic={isPublic}
         onShare={!isPublic ? copyShare : undefined}
@@ -1138,19 +1140,11 @@ export function ReportView({
 
       <div className="space-y-4">
         <SectionHeader
-          title="Executive Overview"
-          description="A premium top-level summary of the most important signals from this scan."
-        />
-        <MetricsGrid items={metricItems} />
-      </div>
-
-            <div className="space-y-4">
-                <SectionHeader
           title="Summary"
           description={
             llmSummaryActive
-              ? "A simplified, explainable overview generated from the real scan result."
-              : "A simpler first-pass explanation of what matters most in this scan."
+              ? "What this scan found and what to fix first."
+              : "Key takeaways and priority fixes from this scan."
           }
         />
 
@@ -1244,7 +1238,7 @@ export function ReportView({
         <div className="space-y-4">
         <SectionHeader
           title="Ask DevLens AI"
-          description="Ask questions about this scan, architecture, risks, fixes, or deployment readiness."
+          description="Ask questions about what this project does, specific files, security risks, or what to fix first."
         />
 
         <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
@@ -1253,20 +1247,6 @@ export function ReportView({
           </CardContent>
         </Card>
       </div>
-      
-
-        <div className="grid gap-4 xl:grid-cols-2">
-          <TopRisksCard
-            title="Top Risks"
-            items={topRiskItems.slice(0, 3)}
-            level={ai.riskExplanation?.level ?? riskPrediction?.level}
-          />
-
-          <RecommendedActionsCard
-            title="Recommended Actions"
-            items={recommendedActionItems.slice(0, 3)}
-          />
-        </div>
       </div>
 
 
@@ -1315,8 +1295,10 @@ export function ReportView({
         <TabsContent value="overview" className="mt-6">
           <TabSectionShell
             title="Overview"
-            description="Quick visual summaries and top findings from this scan."
+            description="Sub-scores, issue breakdown, and programming languages in this project."
           >
+            <MetricsGrid items={metricItems} />
+
             <div className="grid gap-4 md:grid-cols-2">
               <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
                 <CardHeader>
@@ -1366,13 +1348,15 @@ export function ReportView({
 
         <TabsContent value="security" className="mt-6">
           <TabSectionShell
-            title="Security Findings"
-            description="Security issues and related alerts from the scan."
+            title="Security & Dependency Risks"
+            description="Hardcoded secrets, unsafe patterns, and vulnerable third-party packages."
           >
             <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
               <CardContent className="p-6">
                 <FindingsTable
-                  findings={normalizedFindings.filter((f) => f.type === "security")}
+                  findings={normalizedFindings.filter(
+                    (f) => f.type === "security" || f.type === "dependency" || f.type === "risk"
+                  )}
                   scanId={scanId}
                 />
               </CardContent>

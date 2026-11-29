@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   ArrowRight,
-  GitCompare,
+  MessageSquareText,
   ShieldCheck,
   Sparkles,
   Wand2,
@@ -14,19 +14,19 @@ const features = [
   {
     title: "Code Health Score",
     description:
-      "A single, explainable grade combining maintainability, security, and quality signals.",
+      "See overall repository health (0–100) across Code Quality, Security, and Maintainability.",
     icon: ShieldCheck,
   },
   {
-    title: "PR Risk Review",
+    title: "Interactive Codebase Q&A",
     description:
-      "Analyze pull requests and detect risky changes in touched files before merge.",
-    icon: GitCompare,
+      "Ask questions about what the project does, which files have issues, and exact steps to fix them.",
+    icon: MessageSquareText,
   },
   {
-    title: "Suggested Fixes",
+    title: "Automated Code Fixes",
     description:
-      "Get practical fix suggestions and refactor guidance for the highest-priority issues.",
+      "Inspect exact line numbers for every bug or security risk and generate Before & After code patches.",
     icon: Wand2,
   },
 ]
@@ -43,23 +43,23 @@ export default function HomePage() {
           <div className="relative max-w-3xl">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300">
               <Sparkles className="h-3.5 w-3.5" />
-              Premium AI Code Intelligence
+              AI Code Intelligence & Security Audit
             </div>
 
             <h1 className="text-gradient-premium text-4xl font-semibold tracking-tight sm:text-5xl md:text-6xl">
-              Understand your codebase faster.
+              Understand &amp; fix your codebase faster.
             </h1>
 
             <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-              Paste a GitHub repository or upload a ZIP to get code health,
-              architecture insights, risk signals, fix suggestions, and grounded AI guidance
-              in one flow.
+              Paste a GitHub link or upload a ZIP folder. DevLens automatically checks for bugs,
+              leaked keys, vulnerable packages, and complex code — then gives clear fixes and
+              answers your questions.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button size="xl" asChild className="shadow-[0_0_30px_rgba(255,255,255,0.15)]">
                 <Link href="/analyze">
-                  Analyze GitHub Repo
+                  Scan a GitHub Repo
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -67,32 +67,25 @@ export default function HomePage() {
               <Button variant="outline" size="xl" asChild className="border-white/10 hover:bg-white/5">
                 <Link href="/dashboard/8ccd5f79-a0cf-4fcc-91a2-4b91b7cf5a85">
                   <Sparkles className="h-4 w-4 text-emerald-400 mr-2" />
-                  Live Demo: NeetCode Repo
+                  View Sample Report
                 </Link>
               </Button>
 
               <Button variant="ghost" size="xl" asChild className="text-zinc-400 hover:text-white">
-                <Link href="/history">Scan History</Link>
+                <Link href="/history">Past Scans</Link>
               </Button>
             </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-3 text-xs text-zinc-400">
-              <span className="font-semibold text-zinc-300">Quick Showcase:</span>
-              <Link
-                href="/dashboard/8ccd5f79-a0cf-4fcc-91a2-4b91b7cf5a85"
-                className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-emerald-300 hover:bg-emerald-500/20 transition-all flex items-center gap-1.5"
-              >
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                Inspect Sample Audit (NeetCode)
-              </Link>
-              <div className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-zinc-500">
-                Repo + PR + ZIP scanning
+              <span className="font-semibold text-zinc-300">Works with:</span>
+              <div className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-zinc-300">
+                GitHub Repos, Pull Requests & ZIPs
               </div>
-              <div className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-zinc-500">
-                AST & Secret Scanning
+              <div className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-zinc-300">
+                Python, JS, TypeScript & more
               </div>
-              <div className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-zinc-500">
-                AI Fix Patches
+              <div className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-zinc-300">
+                Smart Fix Patches & Q&A
               </div>
             </div>
           </div>
@@ -124,35 +117,33 @@ export default function HomePage() {
 
         <section className="grid gap-4 lg:grid-cols-3">
           <div className="rounded-[24px] border border-white/10 bg-white/[0.03] p-6 lg:col-span-2">
-            <div className="mb-2 text-sm font-medium text-white">How it works</div>
+            <div className="mb-3 text-sm font-medium text-white">How it works</div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[
-                "Analyze repository",
-                "Track scan progress",
-                "Review insights",
-                "Compare and improve",
-              ].map((step, index) => (
+                { title: "1. Add your code", desc: "Paste a GitHub link or upload a ZIP." },
+                { title: "2. Automatic scan", desc: "Checks bugs, secrets, & structure." },
+                { title: "3. Read clear report", desc: "See scores & exact files to improve." },
+                { title: "4. Ask AI & fix", desc: "Get step-by-step code patches." },
+              ].map((step) => (
                 <div
-                  key={step}
+                  key={step.title}
                   className="rounded-2xl border border-white/10 bg-black/20 p-4"
                 >
-                  <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-xs font-semibold text-zinc-300">
-                    {index + 1}
-                  </div>
-                  <div className="text-sm font-medium text-zinc-200">{step}</div>
+                  <div className="text-sm font-medium text-zinc-200">{step.title}</div>
+                  <div className="mt-1 text-xs leading-5 text-zinc-400">{step.desc}</div>
                 </div>
               ))}
             </div>
           </div>
 
           <div className="rounded-[24px] border border-white/10 bg-white/[0.03] p-6">
-            <div className="mb-2 text-sm font-medium text-white">Best next action</div>
+            <div className="mb-2 text-sm font-medium text-white">Ready to try?</div>
             <p className="mb-5 text-sm leading-6 text-zinc-400">
-              Start with a GitHub repository scan, then use Compare and Team Mode to turn
-              results into engineering visibility.
+              Scan any public GitHub project in under a minute, or compare two scans side-by-side
+              to track improvements.
             </p>
             <Button className="w-full" asChild>
-              <Link href="/analyze">Start your first scan</Link>
+              <Link href="/analyze">Start a New Scan</Link>
             </Button>
           </div>
         </section>

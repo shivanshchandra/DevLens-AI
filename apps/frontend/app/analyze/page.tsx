@@ -14,17 +14,17 @@ import {
 const scanOptions = [
   {
     title: "GitHub Repository",
-    description: "Run a full repository scan for code health, risks, architecture, and AI insights.",
+    description: "Paste any GitHub link to check overall code health, security risks, and what to improve.",
     icon: FolderGit2,
   },
   {
     title: "ZIP Upload",
-    description: "Upload a project archive and analyze it without connecting to GitHub.",
+    description: "Upload a zipped project folder from your computer without using GitHub.",
     icon: Upload,
   },
   {
-    title: "Pull Request Review",
-    description: "Focus on changed files to review riskier PRs faster before merge.",
+    title: "Pull Request Check",
+    description: "Check only the files changed in a Pull Request before merging.",
     icon: GitPullRequest,
   },
 ]
@@ -44,12 +44,12 @@ export default function AnalyzePage() {
               </div>
 
               <h1 className="text-gradient-premium text-3xl font-semibold tracking-tight sm:text-4xl md:text-5xl">
-                Analyze code with one clean workflow.
+                Scan any project in one step.
               </h1>
 
               <p className="mt-4 max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-                Choose a repository, ZIP archive, or pull request to generate code health,
-                findings, architecture signals, ML predictions, and grounded AI insights.
+                Pick a GitHub repo, ZIP folder, or Pull Request below. You will get an easy-to-read
+                health report, exact issue locations, AI fixes, and interactive Q&A.
               </p>
             </div>
 

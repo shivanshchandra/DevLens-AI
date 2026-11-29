@@ -260,7 +260,9 @@ def _classify_question(question: str) -> tuple[str, str]:
     if q in vague_repo_like:
         return "fix_priority", "supported"
 
-    return "unsupported", "This chat can answer questions about the scanned repository, app, codebase, and GitHub project only."
+    # Default any non-blacklisted question to general_repo so users can ask freely
+    # about specific files, logic, dependencies, or how the project works.
+    return "general_repo", "supported"
 
 
 def _pick_top_paths(items: list[dict[str, Any]], limit: int = 5) -> list[str]:
@@ -374,7 +376,7 @@ def _score_sections(question: str) -> list[str]:
             section_scores[section] = section_scores.get(section, 0) + 3
 
     q = question.lower()
-    if "what should i fix" in q or "fix first" in q or "what should i do now" in q:
+    if "what should i fix" in q or "fix first" in q or "what should i do now" in q or "what to fix" in q:
         for section in ["top_files_to_fix", "fix_suggestions", "risk_summary", "findings", "ai.refactorPlan"]:
             section_scores[section] = section_scores.get(section, 0) + 4
 
@@ -418,7 +420,93 @@ def _append_citation(
     )
 
 
-def _collect_evidence(result_json: dict[str, Any], matched_sections: list[str]) -> tuple[list[str], list[dict[str, Any]]]:
+def _findings_by_file(findings: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for item in findings:
+        fp = _safe_str(item.get("filePath") or item.get("file_path")).strip()
+        if fp:
+            grouped.setdefault(fp, []).append(item)
+    return grouped
+
+
+def _suggestions_by_file(suggestions: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for item in suggestions:
+        fp = _safe_str(item.get("filePath") or item.get("file_path")).strip()
+        if fp:
+            grouped.setdefault(fp, []).append(item)
+    return grouped
+
+
+def _format_file_reason(
+    file_path: str,
+    item: dict[str, Any],
+    findings_map: dict[str, list[dict[str, Any]]],
+    suggestions_map: dict[str, list[dict[str, Any]]],
+) -> str:
+    parts: list[str] = []
+    file_findings = findings_map.get(file_path, [])
+    for f in file_findings[:2]:
+        title = _safe_str(f.get("title"), "Issue")
+        msg = _safe_str(f.get("message"))
+        line = f.get("line")
+        loc = f" (line {line})" if line else ""
+        detail = f"{title}{loc}: {msg}" if msg else f"{title}{loc}"
+        parts.append(detail)
+
+    if not parts:
+        reasons = _safe_list(item.get("reasons"))
+        if reasons:
+            parts.extend(str(r) for r in reasons[:2])
+
+    action = _safe_str(item.get("recommendedAction"))
+    if not action and suggestions_map.get(file_path):
+        action = _safe_str(suggestions_map[file_path][0].get("recommendedAction"))
+
+    if action:
+        parts.append(f"How to fix: {action}")
+
+    return " | ".join(parts) if parts else "Flagged by complexity/severity checks"
+
+
+def _match_question_findings(result_json: dict[str, Any], question: str, limit: int = 12) -> list[dict[str, Any]]:
+    findings = _get_findings(result_json)
+    if not findings:
+        return []
+
+    tokens = [t for t in _tokenize(question) if len(t) >= 3]
+    q_lower = question.lower()
+    scored: list[tuple[int, dict[str, Any]]] = []
+    sev_weight = {"critical": 4, "high": 3, "medium": 2, "low": 1}
+
+    for item in findings:
+        haystack = " ".join(
+            [
+                _safe_str(item.get("filePath")),
+                _safe_str(item.get("title")),
+                _safe_str(item.get("message")),
+                _safe_str(item.get("ruleId")),
+                _safe_str(item.get("type")),
+                _safe_str(item.get("severity")),
+            ]
+        ).lower()
+        score = 0
+        fp = _safe_str(item.get("filePath")).lower()
+        if fp and fp in q_lower:
+            score += 20
+        for tok in tokens:
+            if tok in fp:
+                score += 6
+            elif tok in haystack:
+                score += 3
+        score += sev_weight.get(_safe_str(item.get("severity")).lower(), 0)
+        scored.append((score, item))
+
+    scored.sort(key=lambda pair: (-pair[0], _safe_str(pair[1].get("filePath"))))
+    return [item for _, item in scored[:limit]]
+
+
+def _collect_evidence(result_json: dict[str, Any], matched_sections: list[str], question: str = "") -> tuple[list[str], list[dict[str, Any]]]:
     evidence: list[str] = []
     citations: list[dict[str, Any]] = []
 
@@ -430,6 +518,9 @@ def _collect_evidence(result_json: dict[str, Any], matched_sections: list[str]) 
     fix_suggestions = _get_fix_suggestions(result_json)
     top_files = _get_top_files_to_fix(result_json)
     complexity_hotspots = _get_complexity_hotspots(result_json)
+    findings_map = _findings_by_file(findings)
+    suggestions_map = _suggestions_by_file(fix_suggestions)
+    matched_findings = _match_question_findings(result_json, question, limit=8) if question else findings[:8]
 
     if "ai.summary" in matched_sections and ai.get("summary"):
         evidence.append(_safe_str(ai.get("summary")))
@@ -631,29 +722,29 @@ def _collect_evidence(result_json: dict[str, Any], matched_sections: list[str]) 
     if "top_files_to_fix" in matched_sections:
         for item in top_files[:5]:
             file_path = _safe_str(item.get("filePath"))
-            reasons = _safe_list(item.get("reasons"))
-            recommended_action = _safe_str(item.get("recommendedAction"))
             if file_path:
-                detail = reasons[0] if reasons else recommended_action or "priority refactor target"
-                evidence.append(f"Top refactor target: {file_path} ({detail})")
+                detail = _format_file_reason(file_path, item, findings_map, suggestions_map)
+                evidence.append(f"Priority file {file_path}: {detail}")
                 _append_citation(
                     citations,
                     citation_type="file",
                     label=file_path,
                     file_path=file_path,
-                    reason="top refactor target",
+                    reason=detail,
                 )
 
     if "fix_suggestions" in matched_sections:
-        for item in fix_suggestions[:4]:
+        for item in fix_suggestions[:5]:
             title = _safe_str(item.get("title"), "Suggested remediation")
             file_path = _safe_str(item.get("filePath"))
             recommended_action = _safe_str(item.get("recommendedAction") or item.get("action"))
+            why = _safe_str(item.get("why"))
             priority = _safe_str(item.get("priority") or item.get("severity"))
+            detail_text = recommended_action or why
             evidence.append(
                 f"{title}"
                 + (f" in {file_path}" if file_path else "")
-                + (f": {recommended_action}" if recommended_action else "")
+                + (f": {detail_text}" if detail_text else "")
                 + (f" [{priority}]" if priority else "")
             )
             _append_citation(
@@ -662,22 +753,28 @@ def _collect_evidence(result_json: dict[str, Any], matched_sections: list[str]) 
                 label=file_path or title,
                 file_path=file_path or None,
                 section=None if file_path else "fix_suggestions",
-                reason="fix suggestion",
+                reason=f"{title}: {detail_text}" if detail_text else title,
             )
 
-    if "findings" in matched_sections:
-        for item in findings[:5]:
+    if "findings" in matched_sections or matched_findings:
+        for item in matched_findings[:6]:
             file_path = _safe_str(item.get("filePath"))
             title = _safe_str(item.get("title"), "Finding")
             severity = _safe_str(item.get("severity"), "unknown")
-            evidence.append(f"{severity} finding in {file_path or 'unknown file'}: {title}")
+            message = _safe_str(item.get("message"))
+            line = item.get("line")
+            loc = f":{line}" if line else ""
+            evidence.append(
+                f"[{severity}] {file_path or 'repo'}{loc} — {title}"
+                + (f": {message}" if message else "")
+            )
             _append_citation(
                 citations,
                 citation_type="file" if file_path else "section",
                 label=file_path or title,
                 file_path=file_path or None,
                 section=None if file_path else "findings",
-                reason="matched finding",
+                reason=f"[{severity}] {title}{f' (line {line})' if line else ''}: {message}" if message else f"[{severity}] {title}",
             )
 
     deduped_citations: list[dict[str, Any]] = []
@@ -744,9 +841,29 @@ def retrieve_chat_context(result_json: dict, question: str) -> dict:
     overview = _repo_overview(result_json)
 
     if intent in SUPPORTED_INTENTS:
-        evidence, citations = _collect_evidence(result_json, matched_sections)
+        evidence, citations = _collect_evidence(result_json, matched_sections, question=question)
     else:
         evidence, citations = [], []
+
+    matched_findings = _match_question_findings(result_json, question, limit=12)
+    findings_map = _findings_by_file(_get_findings(result_json))
+    suggestions_map = _suggestions_by_file(_get_fix_suggestions(result_json))
+    top_file_details: list[dict[str, Any]] = []
+    for item in _get_top_files_to_fix(result_json)[:6]:
+        fp = _safe_str(item.get("filePath"))
+        if not fp:
+            continue
+        top_file_details.append(
+            {
+                "filePath": fp,
+                "priorityScore": item.get("priorityScore"),
+                "estimatedEffort": item.get("estimatedEffort"),
+                "recommendedAction": item.get("recommendedAction"),
+                "reasons": _safe_list(item.get("reasons")),
+                "findings": findings_map.get(fp, [])[:3],
+                "fixSuggestions": suggestions_map.get(fp, [])[:2],
+            }
+        )
 
     top_files = overview.get("topRefactorTargets") or []
 
@@ -782,6 +899,9 @@ def retrieve_chat_context(result_json: dict, question: str) -> dict:
         "quickFacts": overview,
         "evidence": evidence,
         "citations": citations,
+        "matchedFindings": matched_findings,
+        "topFileDetails": top_file_details,
+        "repoContext": _safe_dict(result_json.get("repo_context")),
         "confidence": confidence,
         "topFiles": top_files[:5],
         "quickWins": quick_wins[:5],

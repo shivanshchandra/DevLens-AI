@@ -1,9 +1,17 @@
 from __future__ import annotations
 
 import ast
+import re
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
+
+from app.services.analysis.analysis_constants import DEFAULT_EXCLUDE_DIRS
+
+JS_TS_EXTS = {".js", ".jsx", ".ts", ".tsx"}
+JS_IMPORT_RE = re.compile(
+    r"""(?:import\s+[\s\S]*?\s+from\s+|import\s+|require\s*\(\s*)["']([^"'\n]+)["']"""
+)
 
 
 LOW_SIGNAL_DIR_NAMES = {
@@ -138,7 +146,7 @@ def analyze_import_coupling(root_dir: str | Path) -> dict[str, Any]:
     module_to_file: dict[str, str] = {}
 
     for file_path in root.rglob("*.py"):
-        if not file_path.is_file():
+        if not file_path.is_file() or any(part in DEFAULT_EXCLUDE_DIRS for part in file_path.parts):
             continue
 
         rel_path = str(file_path.relative_to(root)).replace("\\", "/")
@@ -210,6 +218,66 @@ def analyze_import_coupling(root_dir: str | Path) -> dict[str, Any]:
                 if current_dir != target_dir:
                     edge_weight = min(current_weight, _path_weight(target_file))
                     cross_dir_edges[(current_dir, target_dir)] += max(1, int(round(edge_weight * 2)))
+
+    # Also analyze JS/TS internal imports (relative ./ ../ and @/ alias)
+    js_files: dict[str, Path] = {}
+    js_stem_index: dict[str, str] = {}
+    for file_path in root.rglob("*"):
+        if not file_path.is_file() or any(part in DEFAULT_EXCLUDE_DIRS for part in file_path.parts):
+            continue
+        if file_path.suffix.lower() not in JS_TS_EXTS:
+            continue
+        rel_path = str(file_path.relative_to(root)).replace("\\", "/")
+        js_files[rel_path] = file_path
+        stem = rel_path.rsplit(".", 1)[0]
+        js_stem_index[stem] = rel_path
+        if stem.endswith("/index"):
+            js_stem_index[stem[: -len("/index")]] = rel_path
+
+    for rel_path, file_path in js_files.items():
+        try:
+            source = file_path.read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            continue
+        current_dir = _parent_directory(rel_path)
+        current_weight = _path_weight(rel_path)
+        seen_targets_js: set[str] = set()
+
+        for match in JS_IMPORT_RE.finditer(source):
+            spec = match.group(1).strip()
+            target_file: str | None = None
+            if spec.startswith("."):
+                base_dir = Path(rel_path).parent
+                resolved_stem = str((base_dir / spec)).replace("\\", "/")
+                # normalize .. segments cleanly
+                norm_parts: list[str] = []
+                for part in resolved_stem.split("/"):
+                    if part in ("", "."):
+                        continue
+                    if part == "..":
+                        if norm_parts:
+                            norm_parts.pop()
+                    else:
+                        norm_parts.append(part)
+                norm_stem = "/".join(norm_parts)
+                target_file = js_stem_index.get(norm_stem) or (norm_stem if norm_stem in js_files else None)
+            elif spec.startswith("@/"):
+                suffix_stem = spec[2:]
+                for cand_stem, mapped in js_stem_index.items():
+                    if cand_stem == suffix_stem or cand_stem.endswith("/" + suffix_stem):
+                        target_file = mapped
+                        break
+
+            if not target_file or target_file == rel_path or target_file in seen_targets_js:
+                continue
+            seen_targets_js.add(target_file)
+            imports_by_file[rel_path].append(target_file)
+            inbound_by_file[target_file].add(rel_path)
+
+            target_dir = _parent_directory(target_file)
+            if current_dir != target_dir:
+                edge_weight = min(current_weight, _path_weight(target_file))
+                cross_dir_edges[(current_dir, target_dir)] += max(1, int(round(edge_weight * 2)))
 
     coupling_hotspots: list[dict[str, Any]] = []
     dependency_hubs: list[dict[str, Any]] = []

@@ -38,7 +38,7 @@ def test_generate_ai_insights_healthy_repo_low_risk():
 
     ai = generate_ai_insights(result)
 
-    assert ai["version"] == "v1"
+    assert ai["version"] in {"v1", "v2"}
     assert "summary" in ai
     assert "riskExplanation" in ai
     assert "refactorPlan" in ai

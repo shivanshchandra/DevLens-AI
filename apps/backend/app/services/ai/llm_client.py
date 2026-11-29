@@ -48,7 +48,7 @@ def generate_text_with_llm(
     prompt: str,
     system_instruction: str | None = None,
     temperature: float = 0.3,
-    max_output_tokens: int = 1200,
+    max_output_tokens: int = 2048,
 ) -> str:
     if not llm_enabled():
         raise LlmUnavailableError("LLM is disabled")
@@ -66,6 +66,7 @@ def generate_text_with_llm(
 
     try:
         from google.genai import types as genai_types
+
         response = client.models.generate_content(
             model=model,
             contents=final_prompt,

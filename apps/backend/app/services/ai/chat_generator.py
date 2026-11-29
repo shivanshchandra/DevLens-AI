@@ -145,39 +145,51 @@ def _deterministic_risk_answer(result_json: dict[str, Any], retrieval: dict[str,
 
 def _deterministic_refactor_answer(result_json: dict[str, Any], retrieval: dict[str, Any]) -> str:
     quick = _quick_facts(retrieval)
-    ai = _safe_dict(result_json.get("ai"))
-    refactor_plan = _safe_dict(ai.get("refactorPlan"))
+    top_details = _safe_list(retrieval.get("topFileDetails"))
+    matched_findings = _safe_list(retrieval.get("matchedFindings"))
     top_files = _safe_list(quick.get("topRefactorTargets") or quick.get("topFiles"))
     critical_count = int(quick.get("criticalCount") or 0)
     high_count = int(quick.get("highCount") or 0)
-    architecture_smells = int(quick.get("architectureSmells") or 0)
 
-    if top_files:
-        direct = (
-            f"You should start with {', '.join(top_files[:3])}. "
-            "These are the strongest current refactor targets from the scan."
-        )
-    elif architecture_smells > 0:
-        direct = (
-            "There are no urgent file-level refactor targets right now, so the best next step is to review the architecture smell indicators and improve structural weak points first."
-        )
+    if top_details:
+        first_names = ", ".join(str(item.get("filePath")) for item in top_details[:3] if item.get("filePath"))
+        direct = f"Start with {first_names}. Here is specifically what was flagged in each file and how to improve it:"
+    elif top_files:
+        direct = f"Start with {', '.join(top_files[:3])}. These files had the highest concentration of findings or complexity."
     else:
-        direct = "You should start with the highest-severity findings and top refactor targets from the scan."
+        direct = "No urgent file-level problems were found in this scan."
 
-    actions = []
+    actions: list[str] = []
     if critical_count > 0:
-        actions.append("Resolve critical issues first so refactoring does not hide urgent problems.")
+        actions.append(f"Fix the {critical_count} critical security/code issue(s) first.")
     if high_count > 0:
-        actions.append("Address high-severity issues next in the same files.")
-    actions.extend([str(item) for item in _safe_list(refactor_plan.get("steps"))[:3]])
+        actions.append(f"Address the {high_count} high-severity issue(s) next.")
+
+    for item in top_details[:4]:
+        fp = str(item.get("filePath") or "")
+        file_findings = _safe_list(item.get("findings"))
+        action = str(item.get("recommendedAction") or "").strip()
+        if file_findings:
+            f0 = file_findings[0]
+            line = f" (line {f0.get('line')})" if f0.get("line") else ""
+            issue_desc = f"{f0.get('title', 'Issue')}{line}: {f0.get('message', '')}".strip(": ")
+            actions.append(f"{fp} — {issue_desc}" + (f" Fix: {action}" if action else ""))
+        elif action:
+            actions.append(f"{fp} — {action}")
+
+    if not actions:
+        for f in matched_findings[:4]:
+            fp = str(f.get("filePath") or "repo")
+            line = f" (line {f.get('line')})" if f.get("line") else ""
+            actions.append(f"{fp}{line} — {f.get('title', 'Issue')}: {f.get('message', '')}".strip(": "))
 
     why = _safe_list(retrieval.get("evidence"))[:4]
 
     return (
         f"{direct}\n\n"
-        f"What to do next:\n"
-        f"{chr(10).join(_bullet_lines([str(item) for item in actions], limit=5))}\n\n"
-        f"Why I’m saying this:\n"
+        f"What to fix and how:\n"
+        f"{chr(10).join(_bullet_lines(actions, limit=5))}\n\n"
+        f"Supporting evidence from the scan:\n"
         f"{chr(10).join(_bullet_lines([str(item) for item in why], limit=4))}"
     )
 
@@ -277,21 +289,34 @@ def _deterministic_production_answer(result_json: dict[str, Any], retrieval: dic
 def _deterministic_general_answer(result_json: dict[str, Any], retrieval: dict[str, Any]) -> str:
     quick = _quick_facts(retrieval)
     ai = _safe_dict(result_json.get("ai"))
+    matched_findings = _safe_list(retrieval.get("matchedFindings"))
+    critical_count = int(quick.get("criticalCount") or 0)
+    high_count = int(quick.get("highCount") or 0)
+    health_score = int(round(float(quick.get("healthScore") or 0)))
+    grade = str(quick.get("grade") or "N/A")
 
     summary = _first_non_empty(ai.get("simpleSummary"), ai.get("summary"))
     top_files = _safe_list(quick.get("topRefactorTargets") or quick.get("topFiles"))
 
-    direct = (
-        "Based on this scan, the repository does not show urgent failures, but it does show a few areas worth reviewing next. "
-        "The safest approach is to follow the scan’s current risk, architecture, and refactor signals instead of changing things blindly."
-    )
+    if critical_count > 0 or high_count > 0:
+        direct = (
+            f"This repository has a health score of {health_score}/100 (Grade {grade}) with "
+            f"{critical_count} critical and {high_count} high-severity findings that need attention."
+        )
+    else:
+        direct = (
+            f"This repository has a health score of {health_score}/100 (Grade {grade}) with no critical or high-severity findings."
+        )
 
-    actions = []
-    if top_files:
+    actions: list[str] = []
+    for f in matched_findings[:3]:
+        fp = str(f.get("filePath") or "repo")
+        line = f" (line {f.get('line')})" if f.get("line") else ""
+        msg = str(f.get("message") or f.get("title") or "").strip()
+        actions.append(f"{fp}{line}: {msg}")
+    if not actions and top_files:
         actions.append(f"Start with {', '.join(top_files[:3])}.")
-    actions.append("Handle the highest-severity findings first.")
-    actions.append("Use architecture and ML signals to decide whether cleanup or structural refactoring should come next.")
-    actions.append("Rerun the scan after the first pass to confirm measurable improvement.")
+    actions.append("Rerun the scan after applying fixes to confirm measurable improvement.")
 
     why = []
     if summary:
@@ -334,7 +359,11 @@ def _generate_deterministic_chat_answer(result_json: dict, retrieval: dict[str, 
     return _deterministic_general_answer(result_json, retrieval)
 
 
-def generate_chat_answer(result_json: dict, retrieval: dict[str, Any]) -> str:
+def generate_chat_answer(
+    result_json: dict,
+    retrieval: dict[str, Any],
+    history: list[dict[str, str]] | None = None,
+) -> str:
     is_supported = (
         bool(retrieval.get("is_supported"))
         or str(retrieval.get("status") or "").strip().lower() == "supported"
@@ -349,16 +378,16 @@ def generate_chat_answer(result_json: dict, retrieval: dict[str, Any]) -> str:
     try:
         print("🚀 Trying LLM...", flush=True)
 
-        prompt = build_chat_prompt(result_json=result_json, retrieval=retrieval)
+        prompt = build_chat_prompt(result_json=result_json, retrieval=retrieval, history=history)
 
         response = generate_text_with_llm(
             prompt=prompt,
+            max_output_tokens=2500,
             system_instruction=(
                 "You are DevLens AI, a helpful repository assistant. "
-                "Stay grounded in the provided scan data, but explain things like a mentor. "
-                "Be simple, clear, beginner-friendly, practical, and natural. "
-                "Do not sound robotic. "
-                "Do not invent repository facts."
+                "Stay strictly grounded in the provided scan data and repository snapshot, and explain things like a patient senior mentor. "
+                "Always give specific file names, line numbers, actual issues, and concrete step-by-step fixes when available. "
+                "Write in clear, beginner-friendly English without robotic filler."
             ),
         )
 
