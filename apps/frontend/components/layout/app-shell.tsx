@@ -43,15 +43,15 @@ function NavLink({
       className={[
         "group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-all duration-200",
         active
-          ? "border border-white/10 bg-white/10 text-white shadow-[0_0_0_1px_rgba(255,255,255,0.03)]"
-          : "text-zinc-400 hover:bg-white/5 hover:text-white",
+          ? "border border-cyan-400/30 bg-gradient-to-r from-indigo-500/20 via-cyan-500/15 to-emerald-500/10 text-white shadow-[0_0_24px_rgba(56,189,248,0.14)]"
+          : "text-slate-300 hover:bg-white/[0.06] hover:text-white",
       ].join(" ")}
     >
       <div className="flex items-center gap-3">
         <Icon
           className={[
             "h-4 w-4 transition-colors",
-            active ? "text-white" : "text-zinc-500 group-hover:text-zinc-300",
+            active ? "text-cyan-300" : "text-slate-400 group-hover:text-cyan-300",
           ].join(" ")}
         />
         <span>{label}</span>
@@ -60,8 +60,8 @@ function NavLink({
         className={[
           "h-4 w-4 transition-all",
           active
-            ? "translate-x-0 text-zinc-400"
-            : "text-zinc-700 opacity-0 group-hover:translate-x-0.5 group-hover:opacity-100",
+            ? "translate-x-0 text-cyan-300"
+            : "text-slate-600 opacity-0 group-hover:translate-x-0.5 group-hover:opacity-100",
         ].join(" ")}
       />
     </Link>
@@ -124,12 +124,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const meta = useMemo(() => pageMeta(pathname), [pathname])
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.06),transparent_30%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.02),transparent_20%,transparent_80%,rgba(255,255,255,0.02))]" />
+    <div className="min-h-screen bg-[#090e1e] text-slate-100">
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_15%_12%,rgba(99,102,241,0.16),transparent_36%),radial-gradient(circle_at_85%_15%,rgba(6,182,212,0.14),transparent_34%),radial-gradient(circle_at_60%_90%,rgba(16,185,129,0.10),transparent_38%)]" />
 
       <div className="relative flex min-h-screen">
-        <aside className="hidden w-72 border-r border-white/10 bg-black/40 backdrop-blur-xl md:flex md:flex-col">
+        <aside className="hidden w-72 border-r border-slate-800/80 bg-[#0c1328]/80 backdrop-blur-xl md:flex md:flex-col">
           <div className="border-b border-white/10 px-5 py-5">
             <Link href="/" className="flex items-center gap-3 group">
               <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/20 to-cyan-500/10 text-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.2)] group-hover:scale-105 transition-all">
@@ -169,22 +168,22 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
           </div>
 
-          <div className="border-t border-white/10 p-4">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="border-t border-slate-800/80 p-4">
+            <div className="rounded-2xl border border-indigo-400/20 bg-gradient-to-br from-indigo-500/15 via-cyan-500/10 to-emerald-500/10 p-4">
               <div className="mb-1 flex items-center gap-2 text-sm font-medium text-white">
-                <Sparkles className="h-4 w-4" />
-                How to use
+                <Sparkles className="h-4 w-4 text-cyan-300" />
+                Quick Guide
               </div>
-              <p className="text-xs leading-5 text-zinc-400">
-                Scan any GitHub repo or ZIP, read the plain-English fixes, or compare two scans side-by-side.
+              <p className="text-xs leading-5 text-slate-300">
+                Scan any GitHub repo or ZIP, inspect issues tab-by-tab, or compare two scans side-by-side.
               </p>
             </div>
           </div>
         </aside>
 
         {mobileOpen && (
-          <div className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm md:hidden">
-            <div className="absolute left-0 top-0 h-full w-72 border-r border-white/10 bg-[#080808] p-4">
+          <div className="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm md:hidden">
+            <div className="absolute left-0 top-0 h-full w-72 border-r border-slate-800 bg-[#0c1328] p-4">
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <div className="text-lg font-semibold tracking-tight text-white">
@@ -225,27 +224,28 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
 
         <main className="relative flex-1">
-          <header className="sticky top-0 z-30 border-b border-white/10 bg-black/40 backdrop-blur-xl">
+          <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#0b1224]/75 backdrop-blur-xl">
             <div className="flex items-center justify-between px-4 py-4 md:px-6">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setMobileOpen(true)}
-                  className="rounded-xl border border-white/10 bg-white/5 p-2 text-zinc-300 transition hover:bg-white/10 hover:text-white md:hidden"
+                  className="rounded-xl border border-slate-700/80 bg-slate-800/60 p-2 text-slate-200 transition hover:bg-slate-700/80 hover:text-white md:hidden"
                 >
                   <Menu className="h-4 w-4" />
                 </button>
 
                 <div>
-                  <div className="text-xs font-medium uppercase tracking-[0.2em] text-zinc-500">
+                  <div className="text-xs font-medium uppercase tracking-[0.2em] text-cyan-300/80">
                     {meta.eyebrow}
                   </div>
-                  <div className="text-sm text-zinc-300">{meta.title}</div>
+                  <div className="text-sm text-slate-200">{meta.title}</div>
                 </div>
               </div>
 
-              <div className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300">
-                Local Dev
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-gradient-to-r from-emerald-500/15 to-cyan-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200">
+                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                DevLens Studio
               </div>
             </div>
           </header>

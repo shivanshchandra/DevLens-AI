@@ -1,10 +1,16 @@
 "use client"
 
-import { useMemo, useState, useRef, useEffect } from "react"
+import { useMemo } from "react"
+import {
+  Activity,
+  Bot,
+  Boxes,
+  Code2,
+  ShieldAlert,
+  Wrench,
+} from "lucide-react"
 
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/hooks/use-toast"
 
@@ -17,7 +23,6 @@ import { InsightListCard } from "@/components/dashboard/insight-list-card"
 import { LanguageChart } from "@/components/dashboard/language-chart"
 import { MetricsGrid } from "@/components/dashboard/metrics-grid"
 import { ScanSummaryBar } from "@/components/dashboard/scan-summary-bar"
-import { SectionHeader } from "@/components/dashboard/section-header"
 import { SeverityChart } from "@/components/dashboard/severity-chart"
 import { StatHighlightCard } from "@/components/dashboard/stat-highlight-card"
 import { StatusPill } from "@/components/dashboard/status-pill"
@@ -701,19 +706,6 @@ export function ReportView({
   results: Results
   isPublic?: boolean
 }) {
-
-  const [showDeepDive, setShowDeepDive] = useState(false)
-  const deepDiveRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    if (showDeepDive && deepDiveRef.current) {
-      deepDiveRef.current.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      })
-    }
-  }, [showDeepDive])
-
   const safeFindings = results.findings ?? []
   const normalizedFindings = normalizeFindingsForTable(safeFindings)
   const counts = severityCounts(safeFindings)
@@ -1127,7 +1119,7 @@ export function ReportView({
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-5">
       <DashboardHeader
         title={isPublic ? "Public Scan Report" : "Scan Report"}
         description="Code health score, key findings, architecture insights, and AI fixes for this repository."
@@ -1138,237 +1130,201 @@ export function ReportView({
 
       <ScanSummaryBar items={[...summaryBarItems]} />
 
-      <div className="space-y-4">
-        <SectionHeader
-          title="Summary"
-          description={
-            llmSummaryActive
-              ? "What this scan found and what to fix first."
-              : "Key takeaways and priority fixes from this scan."
-          }
-        />
-
-        <div className="grid gap-4 xl:grid-cols-[1.25fr_0.75fr]">
-          <Card className="rounded-[28px] border-white/10 bg-[linear-gradient(180deg,rgba(59,130,246,0.08),rgba(255,255,255,0.02))]">
-                        <CardContent className="space-y-5 p-6 md:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="text-sm font-medium text-zinc-200">
-                    {llmSummaryActive ? "AI Summary" : "Quick Verdict"}
-                  </div>
-                  <div className="text-sm text-zinc-400">
-                    {llmSummaryActive
-                      ? "A clearer, more detailed explanation generated from the real scan result."
-                      : "Start here for the simplest plain-English summary."}
-                  </div>
-                </div>
-
-                {!llmSummaryActive ? (
-                  <StatusPill
-                    label={shortLevel(
-                      ai.riskExplanation?.level ?? riskPrediction?.level ?? results.grade
-                    )}
-                    tone={riskAccentFromLevel(
-                      ai.riskExplanation?.level ?? riskPrediction?.level ?? results.grade
-                    )}
-                  />
-                ) : null}
-              </div>
-
-              <p className="text-sm leading-7 text-zinc-200 md:text-[15px]">
-                {resolvedSummaryText}
-              </p>
-
-              <div className="rounded-[20px] border border-white/10 bg-black/20 p-4">
-                <div className="text-xs uppercase tracking-[0.14em] text-zinc-500">
-                  Why this matters
-                </div>
-                <p className="mt-2 text-sm leading-6 text-zinc-300">
-                  {resolvedWhyText}
-                </p>
-              </div>
-
-              {llmSummaryActive && resolvedHighlights.length ? (
-                <div className="grid gap-3 md:grid-cols-3">
-                  {resolvedHighlights.map((item, index) => (
-                    <div
-                      key={`${item}-${index}`}
-                      className="rounded-[20px] border border-white/10 bg-black/20 p-4 text-sm text-zinc-300"
-                    >
-                      {item}
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-[28px] border-white/10 bg-white/[0.03]">
-            <CardContent className="space-y-5 p-6">
-              <div className="space-y-1">
-                <div className="text-lg font-semibold text-white">Do this next</div>
-                <div className="text-sm text-zinc-400">
-                  Top priority actions from this scan.
-                </div>
-              </div>
-
-              {topPriorityItems.length ? (
-                <div className="space-y-3">
-                  {topPriorityItems.map((item, index) => (
-                    <div
-                      key={`${item}-${index}`}
-                      className="flex gap-3 rounded-[18px] border border-white/10 bg-black/20 px-4 py-3"
-                    >
-                      <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-emerald-500/20 bg-emerald-500/10 text-xs font-semibold text-emerald-300">
-                        {index + 1}
-                      </div>
-                      <div className="text-sm text-zinc-300">{item}</div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-[18px] border border-dashed border-white/10 bg-black/20 px-4 py-5 text-sm text-zinc-500">
-                  No immediate recommended actions were generated for this scan.
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="space-y-4">
-        <SectionHeader
-          title="Ask DevLens AI"
-          description="Ask questions about what this project does, specific files, security risks, or what to fix first."
-        />
-
-        <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-          <CardContent className="p-4 md:p-6">
-            <ScanChat scanId={scanId} />
-          </CardContent>
-        </Card>
-      </div>
-      </div>
-
-
-      <Separator />
-
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 gap-2 rounded-[22px] border border-white/10 bg-white/[0.03] p-2 md:grid-cols-4 xl:grid-cols-6">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-2 rounded-[22px] border border-slate-700/70 bg-slate-900/75 p-2 md:grid-cols-3 xl:grid-cols-6">
           <TabsTrigger
             value="overview"
-            className="rounded-[16px] data-[state=active]:bg-white data-[state=active]:text-black"
+            className="flex items-center justify-center gap-2 rounded-[16px] py-2.5 text-slate-300 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-cyan-500 data-[state=active]:text-slate-950 data-[state=active]:font-semibold data-[state=active]:shadow-md"
           >
-            Overview
+            <Activity className="h-4 w-4" />
+            <span>Overview</span>
           </TabsTrigger>
+
+          <TabsTrigger
+            value="ask-ai"
+            className="flex items-center justify-center gap-2 rounded-[16px] py-2.5 text-slate-300 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-400 data-[state=active]:to-cyan-400 data-[state=active]:text-slate-950 data-[state=active]:font-semibold data-[state=active]:shadow-md"
+          >
+            <Bot className="h-4 w-4" />
+            <span>Ask AI</span>
+          </TabsTrigger>
+
           <TabsTrigger
             value="quality"
-            className="rounded-[16px] data-[state=active]:bg-white data-[state=active]:text-black"
+            className="flex items-center justify-center gap-2 rounded-[16px] py-2.5 text-slate-300 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-400 data-[state=active]:to-orange-400 data-[state=active]:text-slate-950 data-[state=active]:font-semibold data-[state=active]:shadow-md"
           >
-            Quality
+            <Code2 className="h-4 w-4" />
+            <span>Quality</span>
           </TabsTrigger>
+
           <TabsTrigger
             value="security"
-            className="rounded-[16px] data-[state=active]:bg-white data-[state=active]:text-black"
+            className="flex items-center justify-center gap-2 rounded-[16px] py-2.5 text-slate-300 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-rose-400 data-[state=active]:to-pink-500 data-[state=active]:text-slate-950 data-[state=active]:font-semibold data-[state=active]:shadow-md"
           >
-            Security
+            <ShieldAlert className="h-4 w-4" />
+            <span>Security</span>
           </TabsTrigger>
-          <TabsTrigger
-            value="complexity"
-            className="rounded-[16px] data-[state=active]:bg-white data-[state=active]:text-black"
-          >
-            Complexity
-          </TabsTrigger>
+
           <TabsTrigger
             value="architecture"
-            className="rounded-[16px] data-[state=active]:bg-white data-[state=active]:text-black"
+            className="flex items-center justify-center gap-2 rounded-[16px] py-2.5 text-slate-300 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-400 data-[state=active]:to-indigo-400 data-[state=active]:text-slate-950 data-[state=active]:font-semibold data-[state=active]:shadow-md"
           >
-            Architecture
+            <Boxes className="h-4 w-4" />
+            <span>Architecture</span>
           </TabsTrigger>
+
           <TabsTrigger
             value="fixes"
-            className="rounded-[16px] data-[state=active]:bg-white data-[state=active]:text-black"
+            className="flex items-center justify-center gap-2 rounded-[16px] py-2.5 text-slate-300 transition-all data-[state=active]:bg-gradient-to-r data-[state=active]:from-teal-400 data-[state=active]:to-emerald-400 data-[state=active]:text-slate-950 data-[state=active]:font-semibold data-[state=active]:shadow-md"
           >
-            Fixes
+            <Wrench className="h-4 w-4" />
+            <span>Fixes &amp; ML</span>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="mt-6">
-          <TabSectionShell
-            title="Overview"
-            description="Sub-scores, issue breakdown, and programming languages in this project."
-          >
-            <MetricsGrid items={metricItems} />
+        <TabsContent value="overview" className="mt-5 space-y-5">
+          <div className="grid gap-4 xl:grid-cols-[1.25fr_0.75fr]">
+            <Card className="rounded-[24px] border-indigo-400/25 bg-[linear-gradient(160deg,rgba(99,102,241,0.16),rgba(6,182,212,0.08),rgba(15,23,42,0.75))]">
+              <CardContent className="space-y-4 p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-base font-semibold text-white">
+                      {llmSummaryActive ? "AI Executive Summary" : "Scan Verdict"}
+                    </div>
+                    <div className="text-xs text-slate-300">
+                      Key takeaways and priority fixes from this scan.
+                    </div>
+                  </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-                <CardHeader>
-                  <CardTitle className="text-white">Findings by Severity</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <SeverityChart counts={counts as any} />
-                </CardContent>
-              </Card>
+                  {!llmSummaryActive ? (
+                    <StatusPill
+                      label={shortLevel(
+                        ai.riskExplanation?.level ?? riskPrediction?.level ?? results.grade
+                      )}
+                      tone={riskAccentFromLevel(
+                        ai.riskExplanation?.level ?? riskPrediction?.level ?? results.grade
+                      )}
+                    />
+                  ) : null}
+                </div>
 
-              <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-                <CardHeader>
-                  <CardTitle className="text-white">Languages</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <LanguageChart languages={languages} />
-                </CardContent>
-              </Card>
-            </div>
+                <p className="text-sm leading-7 text-slate-100 md:text-[15px]">
+                  {resolvedSummaryText}
+                </p>
 
-            <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-              <CardHeader>
-                <CardTitle className="text-white">Top Findings</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <FindingsTable findings={topFindings} scanId={scanId} />
+                <div className="rounded-[18px] border border-cyan-400/20 bg-slate-950/50 p-4">
+                  <div className="text-xs font-medium uppercase tracking-[0.14em] text-cyan-300">
+                    Why this matters
+                  </div>
+                  <p className="mt-1.5 text-sm leading-6 text-slate-300">
+                    {resolvedWhyText}
+                  </p>
+                </div>
+
+                {llmSummaryActive && resolvedHighlights.length ? (
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {resolvedHighlights.map((item, index) => (
+                      <div
+                        key={`${item}-${index}`}
+                        className="rounded-[16px] border border-slate-700/60 bg-slate-900/65 p-3.5 text-xs leading-5 text-slate-200"
+                      >
+                        {item}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
               </CardContent>
             </Card>
+
+            <Card className="rounded-[24px] border-emerald-400/20 bg-gradient-to-b from-emerald-500/10 to-slate-900/70">
+              <CardContent className="space-y-4 p-6">
+                <div>
+                  <div className="text-base font-semibold text-white">Do this next</div>
+                  <div className="text-xs text-slate-300">
+                    Top priority actions from this scan.
+                  </div>
+                </div>
+
+                {topPriorityItems.length ? (
+                  <div className="space-y-3">
+                    {topPriorityItems.map((item, index) => (
+                      <div
+                        key={`${item}-${index}`}
+                        className="flex gap-3 rounded-[16px] border border-slate-700/60 bg-slate-950/45 px-4 py-3"
+                      >
+                        <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-emerald-400/35 bg-emerald-500/20 text-xs font-semibold text-emerald-200">
+                          {index + 1}
+                        </div>
+                        <div className="text-sm text-slate-200">{item}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-[16px] border border-dashed border-slate-700/60 bg-slate-950/40 px-4 py-5 text-sm text-slate-400">
+                    No immediate recommended actions were generated for this scan.
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <MetricsGrid items={metricItems} />
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card className="rounded-[24px] border-slate-700/60 bg-slate-900/55">
+              <CardHeader>
+                <CardTitle className="text-white">Findings by Severity</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <SeverityChart counts={counts as any} />
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-[24px] border-slate-700/60 bg-slate-900/55">
+              <CardHeader>
+                <CardTitle className="text-white">Languages</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <LanguageChart languages={languages} />
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="rounded-[24px] border-slate-700/60 bg-slate-900/55">
+            <CardHeader>
+              <CardTitle className="text-white">Top Findings</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <FindingsTable findings={topFindings} scanId={scanId} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="ask-ai" className="mt-5">
+          <TabSectionShell
+            title="Ask DevLens AI"
+            description="Ask questions about what this project does, specific files, security risks, or what to fix first."
+          >
+            <ScanChat scanId={scanId} />
           </TabSectionShell>
         </TabsContent>
 
-        <TabsContent value="quality" className="mt-6">
+        <TabsContent value="quality" className="mt-5">
           <TabSectionShell
-            title="Quality Findings"
-            description="Code quality issues detected during analysis."
+            title="Quality & Complexity"
+            description="Code quality issues, complex functions, and maintainability hotspots."
           >
-            <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-              <CardContent className="p-6">
+            <Card className="rounded-[24px] border-amber-400/20 bg-slate-900/55">
+              <CardHeader>
+                <CardTitle className="text-white">Quality Findings</CardTitle>
+              </CardHeader>
+              <CardContent>
                 <FindingsTable
                   findings={normalizedFindings.filter((f) => f.type === "quality")}
                   scanId={scanId}
                 />
               </CardContent>
             </Card>
-          </TabSectionShell>
-        </TabsContent>
 
-        <TabsContent value="security" className="mt-6">
-          <TabSectionShell
-            title="Security & Dependency Risks"
-            description="Hardcoded secrets, unsafe patterns, and vulnerable third-party packages."
-          >
-            <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-              <CardContent className="p-6">
-                <FindingsTable
-                  findings={normalizedFindings.filter(
-                    (f) => f.type === "security" || f.type === "dependency" || f.type === "risk"
-                  )}
-                  scanId={scanId}
-                />
-              </CardContent>
-            </Card>
-          </TabSectionShell>
-        </TabsContent>
-
-        <TabsContent value="complexity" className="mt-6">
-          <TabSectionShell
-            title="Complexity Analysis"
-            description="Cyclomatic complexity hotspots and findings."
-          >
             {(results.metrics?.complexityHotspots ?? []).length ? (
               <InsightListCard
                 title="Complexity Hotspots"
@@ -1388,9 +1344,9 @@ export function ReportView({
               />
             )}
 
-            <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
+            <Card className="rounded-[24px] border-amber-400/20 bg-slate-900/55">
               <CardHeader>
-                <CardTitle className="text-white">Complexity Findings</CardTitle>
+                <CardTitle className="text-white">Complex Functions</CardTitle>
               </CardHeader>
               <CardContent>
                 <FindingsTable
@@ -1402,11 +1358,60 @@ export function ReportView({
           </TabSectionShell>
         </TabsContent>
 
-        <TabsContent value="architecture" className="mt-6">
+        <TabsContent value="security" className="mt-5">
+          <TabSectionShell
+            title="Security & Dependency Risks"
+            description="Hardcoded secrets, unsafe patterns, and vulnerable third-party packages."
+          >
+            <Card className="rounded-[24px] border-rose-400/25 bg-slate-900/55">
+              <CardContent className="p-6">
+                <FindingsTable
+                  findings={normalizedFindings.filter(
+                    (f) => f.type === "security" || f.type === "dependency" || f.type === "risk"
+                  )}
+                  scanId={scanId}
+                />
+              </CardContent>
+            </Card>
+          </TabSectionShell>
+        </TabsContent>
+
+        <TabsContent value="architecture" className="mt-5">
           <TabSectionShell
             title="Architecture Explorer"
             description="Detailed architecture hotspots, coupling pressure, and boundaries."
           >
+            {hasArchitecture ? (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  {architectureSummaryItems.map((item) => (
+                    <StatHighlightCard
+                      key={item.label}
+                      label={item.label}
+                      value={item.value}
+                      subtext={item.subtext}
+                    />
+                  ))}
+                </div>
+
+                <div className="grid gap-4 xl:grid-cols-2">
+                  <InsightListCard
+                    title="Architecture Smells"
+                    description="Design and structure issues detected in the current scan."
+                    items={architectureSmellItems}
+                    emptyText="No architecture smells detected for this scan."
+                  />
+
+                  <InsightListCard
+                    title="Architecture Recommendations"
+                    description="Suggested improvements to reduce structural pressure."
+                    items={architectureRecommendationItems}
+                    emptyText="No architecture recommendations available."
+                  />
+                </div>
+              </>
+            ) : null}
+
             <ArchitectureGraphVisualizer
               architecture={results.architecture}
               fileFeatureSummary={results.file_feature_summary}
@@ -1511,10 +1516,10 @@ export function ReportView({
           </TabSectionShell>
         </TabsContent>
 
-        <TabsContent value="fixes" className="mt-6">
+        <TabsContent value="fixes" className="mt-5">
           <TabSectionShell
-            title="Fixes and Refactor Priorities"
-            description="Recommended remediations and highest-priority refactor targets."
+            title="Fixes, Refactor Priorities & Risk Forecast"
+            description="Actionable remediations, priority files, and ML risk/technical debt breakdown."
           >
             <div className="grid gap-4 xl:grid-cols-2">
               {fixSuggestionItems.length ? (
@@ -1543,299 +1548,105 @@ export function ReportView({
                 />
               )}
             </div>
+
+            {hasMlInsights ? (
+              <div className="space-y-4 pt-2">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <StatHighlightCard
+                    label="Predicted Risk"
+                    value={riskPrediction?.level ?? "—"}
+                    subtext={`Score: ${formatScore(riskPrediction?.score)}`}
+                  />
+                  <StatHighlightCard
+                    label="Predicted Debt"
+                    value={technicalDebtPrediction?.level ?? "—"}
+                    subtext={`Score: ${formatScore(technicalDebtPrediction?.score)}`}
+                  />
+                  <Card className="rounded-[22px] border-indigo-400/20 bg-slate-900/60 sm:col-span-2">
+                    <CardHeader>
+                      <CardTitle className="text-white">ML Assessment</CardTitle>
+                    </CardHeader>
+                    <CardContent className="text-sm leading-6 text-slate-300">
+                      {summaryText ?? "No ML summary available for this scan."}
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="grid gap-4 xl:grid-cols-2">
+                  {mlTopContributingItems.length ? (
+                    <InsightListCard
+                      title="Top Contributing Files"
+                      description="Files contributing most strongly to the risk score."
+                      items={mlTopContributingItems}
+                    />
+                  ) : null}
+
+                  {nextActionItems.length ? (
+                    <InsightListCard
+                      title="Recommended Next Actions"
+                      description="Follow-up steps derived from scan signals."
+                      items={nextActionItems}
+                    />
+                  ) : null}
+                </div>
+
+                <div className="grid gap-4 xl:grid-cols-2">
+                  <InsightListCard
+                    title={riskExplanation?.title ?? "Risk Explanation"}
+                    description={riskExplanation?.narrative ?? "No risk explanation available."}
+                    items={buildInsightItems([
+                      ...(riskExplanation?.reasons ?? []).map((reason, index) => ({
+                        id: `risk-reason-${index}`,
+                        title: reason,
+                        badge: "Reason",
+                      })),
+                      ...(riskExplanation?.drivers ?? []).map((driver, index) => ({
+                        id: `risk-driver-${index}`,
+                        title: driver,
+                        badge: "Driver",
+                      })),
+                    ])}
+                    emptyText="No detailed ML risk factors available."
+                  />
+
+                  <InsightListCard
+                    title={technicalDebtExplanation?.title ?? "Technical Debt Explanation"}
+                    description={
+                      technicalDebtExplanation?.narrative ??
+                      "No technical debt explanation available."
+                    }
+                    items={buildInsightItems([
+                      ...(technicalDebtExplanation?.reasons ?? []).map((reason, index) => ({
+                        id: `debt-reason-${index}`,
+                        title: reason,
+                        badge: "Reason",
+                      })),
+                      ...(technicalDebtExplanation?.drivers ?? []).map((driver, index) => ({
+                        id: `debt-driver-${index}`,
+                        title: driver,
+                        badge: "Driver",
+                      })),
+                    ])}
+                    emptyText="No detailed technical debt factors available."
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            {hasAiInsights ? (
+              <Card className="rounded-[24px] border-slate-700/60 bg-slate-900/55">
+                <CardHeader>
+                  <CardTitle className="text-white">Scan Grounding Metrics</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <InfoPairGrid items={groundingPairs} />
+                </CardContent>
+              </Card>
+            ) : null}
           </TabSectionShell>
         </TabsContent>
 
       </Tabs>
-
-      <div className="flex justify-center pt-2">
-        <Button
-          onClick={() => setShowDeepDive((prev) => !prev)}
-          className="rounded-[18px] px-6"
-        >
-          {showDeepDive ? "Hide Deep Dive" : "Open Deep Dive"}
-        </Button>
-      </div>
-
-      {showDeepDive && hasAiInsights && (
-        <>
-          <Separator />
-
-          <div className="space-y-4">
-            <SectionHeader
-              title="ML Supporting Detail"
-              description="Supporting ML-driven files and next actions."
-            />
-
-            <div className="grid gap-4 xl:grid-cols-2">
-              {mlTopContributingItems.length ? (
-                <InsightListCard
-                  title="Top Contributing Files"
-                  description="Files contributing most strongly to the ML assessment."
-                  items={mlTopContributingItems}
-                />
-              ) : (
-                <EmptyStateCard
-                  title="No contributing file insights"
-                  description="No ML contributing file details are available for this scan."
-                />
-              )}
-
-              {nextActionItems.length ? (
-                <InsightListCard
-                  title="Next Actions"
-                  description="Follow-up actions suggested by the ML and backend layers."
-                  items={nextActionItems}
-                />
-              ) : (
-                <EmptyStateCard
-                  title="No next actions"
-                  description="No next actions were generated for this scan."
-                />
-              )}
-            </div>
-          </div>
-        </>
-      )}
-
-      {showDeepDive && hasArchitecture && (
-        <>
-          <Separator />
-
-          <div className="space-y-4">
-            <SectionHeader
-              title="Architecture Insights"
-              description="Structural signals based on file size, hotspot concentration, clustered findings, and module coupling pressure."
-            />
-
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {architectureSummaryItems.map((item) => (
-                <StatHighlightCard
-                  key={item.label}
-                  label={item.label}
-                  value={item.value}
-                  subtext={item.subtext}
-                />
-              ))}
-            </div>
-
-            <div className="grid gap-4 xl:grid-cols-2">
-              <InsightListCard
-                title="Architecture Smells"
-                description="Design and structure issues detected in the current scan."
-                items={architectureSmellItems}
-                emptyText="No architecture smells detected for this scan."
-              />
-
-              <InsightListCard
-                title="Architecture Recommendations"
-                description="Suggested improvements to reduce structural pressure."
-                items={architectureRecommendationItems}
-                emptyText="No architecture recommendations available."
-              />
-            </div>
-          </div>
-        </>
-      )}
-
-      {showDeepDive && hasMlInsights && (
-        <>
-          <Separator />
-
-          <div className="space-y-4">
-            <SectionHeader
-              title="ML Insights"
-              description="ML-assisted predictions and explanations generated from scan signals."
-            />
-
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatHighlightCard
-                label="Predicted Risk"
-                value={riskPrediction?.level ?? "—"}
-                subtext={`Score: ${formatScore(riskPrediction?.score)}`}
-              />
-              <StatHighlightCard
-                label="Predicted Debt"
-                value={technicalDebtPrediction?.level ?? "—"}
-                subtext={`Score: ${formatScore(technicalDebtPrediction?.score)}`}
-              />
-              <Card className="rounded-[22px] border-white/10 bg-white/[0.03] sm:col-span-2">
-                <CardHeader>
-                  <CardTitle className="text-white">ML Summary</CardTitle>
-                </CardHeader>
-                <CardContent className="text-sm leading-6 text-zinc-400">
-                  {summaryText ?? "No ML summary available for this scan."}
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="grid gap-4 xl:grid-cols-2">
-              <InsightListCard
-                title={riskExplanation?.title ?? "Risk Explanation"}
-                description={riskExplanation?.narrative ?? "No risk explanation available."}
-                items={buildInsightItems([
-                  ...(riskExplanation?.reasons ?? []).map((reason, index) => ({
-                    id: `risk-reason-${index}`,
-                    title: reason,
-                    badge: "Reason",
-                  })),
-                  ...(riskExplanation?.drivers ?? []).map((driver, index) => ({
-                    id: `risk-driver-${index}`,
-                    title: driver,
-                    badge: "Driver",
-                  })),
-                ])}
-                emptyText="No detailed ML risk factors available."
-              />
-
-              <InsightListCard
-                title={technicalDebtExplanation?.title ?? "Technical Debt Explanation"}
-                description={
-                  technicalDebtExplanation?.narrative ??
-                  "No technical debt explanation available."
-                }
-                items={buildInsightItems([
-                  ...(technicalDebtExplanation?.reasons ?? []).map((reason, index) => ({
-                    id: `debt-reason-${index}`,
-                    title: reason,
-                    badge: "Reason",
-                  })),
-                  ...(technicalDebtExplanation?.drivers ?? []).map((driver, index) => ({
-                    id: `debt-driver-${index}`,
-                    title: driver,
-                    badge: "Driver",
-                  })),
-                ])}
-                emptyText="No detailed technical debt factors available."
-              />
-            </div>
-          </div>
-        </>
-      )}
-
-
-      {showDeepDive && hasAiInsights && (
-        <div ref={deepDiveRef} className="space-y-6">
-          <Separator />
-
-          <div className="space-y-4">
-            <SectionHeader
-              title="Grounded AI Details"
-              description="Detailed grounded insight blocks generated by the backend."
-            />
-
-            <div className="grid gap-4 md:grid-cols-4">
-              <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-                <CardHeader>
-                  <CardTitle>AI Risk Level</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div className="text-3xl font-semibold text-white">
-                    {titleCase(ai.riskExplanation?.level)}
-                  </div>
-                  <StatusPill
-                    label={titleCase(ai.riskExplanation?.level)}
-                    tone={riskAccentFromLevel(ai.riskExplanation?.level)}
-                  />
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-                <CardHeader>
-                  <CardTitle>Architecture Risk</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div className="text-3xl font-semibold text-white">
-                    {titleCase(ai.grounding?.architectureRiskLevel)}
-                  </div>
-                  <StatusPill
-                    label={titleCase(ai.grounding?.architectureRiskLevel)}
-                    tone={riskAccentFromLevel(ai.grounding?.architectureRiskLevel)}
-                  />
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-                <CardHeader>
-                  <CardTitle>Predicted Risk</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div className="text-3xl font-semibold text-white">
-                    {titleCase(ai.grounding?.predictedRiskLevel)}
-                  </div>
-                  <StatusPill
-                    label={titleCase(ai.grounding?.predictedRiskLevel)}
-                    tone={riskAccentFromLevel(ai.grounding?.predictedRiskLevel)}
-                  />
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-                <CardHeader>
-                  <CardTitle>Predicted Debt</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div className="text-3xl font-semibold text-white">
-                    {titleCase(ai.grounding?.predictedDebtLevel)}
-                  </div>
-                  <StatusPill
-                    label={titleCase(ai.grounding?.predictedDebtLevel)}
-                    tone={riskAccentFromLevel(ai.grounding?.predictedDebtLevel)}
-                  />
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-                <CardHeader>
-                  <CardTitle>{ai.riskExplanation?.title ?? "Risk Explanation"}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <p className="text-sm leading-6 text-zinc-300">
-                    {ai.riskExplanation?.narrative ?? "No grounded risk explanation available."}
-                  </p>
-
-                  {!!ai.riskExplanation?.bullets?.length && (
-                    <ul className="list-disc space-y-2 pl-5 text-sm text-zinc-400">
-                      {ai.riskExplanation.bullets.map((bullet, index) => (
-                        <li key={`${bullet}-${index}`}>{bullet}</li>
-                      ))}
-                    </ul>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-                <CardHeader>
-                  <CardTitle>{ai.refactorPlan?.title ?? "Refactor Plan"}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {!!ai.refactorPlan?.steps?.length ? (
-                    <ol className="list-decimal space-y-2 pl-5 text-sm text-zinc-400">
-                      {ai.refactorPlan.steps.map((step, index) => (
-                        <li key={`${step}-${index}`}>{step}</li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p className="text-sm text-zinc-400">No grounded refactor plan available.</p>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-
-            <Card className="rounded-[24px] border-white/10 bg-white/[0.03]">
-              <CardHeader>
-                <CardTitle>Grounding Data</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <InfoPairGrid items={groundingPairs} />
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      )}
-
     </div>
   )
 }

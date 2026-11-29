@@ -1,17 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import Link from "next/link"
-import {
-  AlertCircle,
-  ArrowRight,
-  ArrowRightLeft,
-  History,
-  RefreshCw,
-} from "lucide-react"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { ReportView } from "@/components/report/report-view"
 import { PageErrorState } from "@/components/ui/page-error-state"
 import { PageLoadingState } from "@/components/ui/page-loading-state"
@@ -70,14 +61,14 @@ export function DashboardClient({ scanId }: { scanId: string }) {
       <div className="mx-auto max-w-6xl space-y-6">
         <PageLoadingState
           title="Preparing your report..."
-          description="We are fetching the completed scan results and building the dashboard view."
+          description="Fetching scan results and building the interactive dashboard."
         />
 
         <div className="grid gap-4 md:grid-cols-3">
-          <Card className="h-28 animate-pulse rounded-[24px] bg-white/[0.03]" />
-          <Card className="h-28 animate-pulse rounded-[24px] bg-white/[0.03]" />
-          <Card className="h-28 animate-pulse rounded-[24px] bg-white/[0.03]" />
-          <Card className="h-44 animate-pulse rounded-[24px] bg-white/[0.03] md:col-span-3" />
+          <Card className="h-28 animate-pulse rounded-[24px] bg-slate-800/40" />
+          <Card className="h-28 animate-pulse rounded-[24px] bg-slate-800/40" />
+          <Card className="h-28 animate-pulse rounded-[24px] bg-slate-800/40" />
+          <Card className="h-44 animate-pulse rounded-[24px] bg-slate-800/40 md:col-span-3" />
         </div>
       </div>
     )
@@ -101,37 +92,8 @@ export function DashboardClient({ scanId }: { scanId: string }) {
   if (!results) return null
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="rounded-[24px]">
-          <CardContent className="p-5">
-            <div className="text-lg font-semibold text-white">Report loaded</div>
-            <p className="mt-2 text-sm text-zinc-400">
-              The completed scan report is ready to review.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[24px]">
-          <CardContent className="p-5">
-            <div className="text-lg font-semibold text-white">Track deltas</div>
-            <p className="mt-2 text-sm text-zinc-400">
-              Compare scans to spot regressions.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[24px]">
-          <CardContent className="p-5">
-            <div className="text-lg font-semibold text-white">Next step</div>
-            <p className="mt-2 text-sm text-zinc-400">
-              Act on findings and recommendations.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="rounded-[28px] border border-white/10 bg-white/[0.02] p-4 md:p-6">
+    <div className="mx-auto max-w-6xl">
+      <div className="rounded-[28px] border border-slate-700/60 bg-gradient-to-b from-slate-900/70 to-slate-950/70 p-4 shadow-[0_24px_70px_rgba(2,6,23,0.5)] md:p-6">
         <ReportView scanId={scanId} results={results} />
       </div>
     </div>

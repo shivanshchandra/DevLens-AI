@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict
+from typing import Dict, TypedDict
 
 from app.services.analysis.analysis_constants import (
     DEFAULT_EXCLUDE_DIRS,
@@ -22,6 +22,11 @@ from app.services.analysis.file_feature_extractor import (
 from app.services.analysis.architecture_detector import detect_architecture_signals
 from app.services.analysis.repo_context import build_repo_context
 from app.services.analysis.result_builder import build_result_payload
+
+
+class _LanguageEntry(TypedDict):
+    name: str
+    percent: int
 
 
 def _is_excluded(path: Path, exclude_dirs: set[str]) -> bool:
@@ -98,7 +103,7 @@ def analyze_directory(
         rel_path = str(p.relative_to(root)).replace("\\", "/")
         file_locs[rel_path] = loc
 
-    languages = []
+    languages: list[_LanguageEntry] = []
     if total_loc > 0:
         for name, loc in sorted(loc_by_lang.items(), key=lambda x: x[1], reverse=True):
             pct = round((loc / total_loc) * 100)

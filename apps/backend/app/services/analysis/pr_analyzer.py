@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict
+from typing import Dict, TypedDict
 
 from app.services.analysis.analysis_constants import (
     EXT_TO_LANG,
@@ -24,6 +24,11 @@ from app.services.analysis.result_builder import build_result_payload
 
 
 DEPENDENCY_FILE_NAMES = {"requirements.txt", "package.json"}
+
+
+class _LanguageEntry(TypedDict):
+    name: str
+    percent: int
 
 
 def _safe_read_lines(file_path: Path, max_bytes: int = 2_000_000) -> int:
@@ -142,7 +147,7 @@ def analyze_pull_request(root_dir: str | Path, pr_context: dict) -> dict:
         loc_by_lang[lang] = loc_by_lang.get(lang, 0) + loc
         file_locs[rel_path] = loc
 
-    languages = []
+    languages: list[_LanguageEntry] = []
     if total_loc > 0:
         for name, loc in sorted(loc_by_lang.items(), key=lambda x: x[1], reverse=True):
             pct = round((loc / total_loc) * 100)

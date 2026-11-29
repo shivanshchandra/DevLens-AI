@@ -112,14 +112,16 @@ export function ScanChat({ scanId }: { scanId: string }) {
 
   return (
     <div className="space-y-4">
-      <Card>
+      <Card className="border-cyan-400/25 bg-gradient-to-br from-indigo-500/12 via-slate-900/75 to-cyan-500/10">
         <CardHeader className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>DevLens AI Assistant</CardTitle>
-            <Badge variant="outline">Codebase Q&A</Badge>
+            <CardTitle className="text-white">DevLens AI Assistant</CardTitle>
+            <Badge className="border-cyan-400/30 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/20">
+              Codebase Q&amp;A
+            </Badge>
           </div>
 
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-slate-300">
             Ask anything about what this project does, which files need fixing and how to fix them,
             security risks, or whether it is ready to launch.
           </p>
@@ -131,9 +133,13 @@ export function ScanChat({ scanId }: { scanId: string }) {
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Ask anything — e.g. What should I fix in submission-7.py? or What does this repo do?"
-              className="md:flex-1"
+              className="border-slate-700/80 bg-slate-950/60 text-slate-100 placeholder:text-slate-400 md:flex-1"
             />
-            <Button type="submit" disabled={!canAsk}>
+            <Button
+              type="submit"
+              disabled={!canAsk}
+              className="bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-semibold border-0 hover:opacity-95"
+            >
               {loading ? "Thinking..." : "Ask AI"}
             </Button>
           </form>
@@ -146,6 +152,7 @@ export function ScanChat({ scanId }: { scanId: string }) {
                 variant="outline"
                 size="sm"
                 disabled={loading}
+                className="border-indigo-400/25 bg-indigo-500/10 text-indigo-100 hover:bg-indigo-500/20"
                 onClick={() => {
                   void askChat(item)
                 }}
